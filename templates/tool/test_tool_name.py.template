@@ -1,0 +1,19 @@
+import local_agent.tools.plugins.tool_name as tool_module
+
+
+def test_tool_name_happy_path():
+    result = tool_module.tool_name("hello")
+
+    assert result == "OK: processed: hello"
+
+
+def test_tool_name_rejects_empty_input():
+    result = tool_module.tool_name("")
+
+    assert result == "ERROR: empty input_text"
+
+
+def test_tool_name_flag_path():
+    result = tool_module.tool_name("hello", flag=True)
+
+    assert result == "OK: processed with flag enabled: hello"
