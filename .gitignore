@@ -26,6 +26,8 @@ htmlcov/
 Thumbs.db
 
 # Local runtime data and secrets
+.agent_memory.md
+.agent_state.json
 workspace/
 workspace/memory.backup.md
 .env

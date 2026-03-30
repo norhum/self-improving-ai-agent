@@ -51,17 +51,9 @@ The project has two runtime modes that share the same core agent loop:
 
 ## Tools and Safety Boundaries
 
-Registered tools are loaded by `src/local_agent/tools/registry.py` from a fixed set of built-in modules plus auto-discovered plugin packages in `src/local_agent/tools/plugins/`:
-
-- `filesystem` (`src/local_agent/tools/filesystem.py`)
-  - actions: `list`, `read`, `write`, `edit`, `delete`, `mkdir`, `move`
-  - all paths are resolved through `safe_resolve()` and constrained to the fixed workspace directory (`<repo>/workspace`)
-- `plugin_manager` (`src/local_agent/tools/plugin_manager.py`)
-  - read-only access to built-in tool examples and `templates/tool/`
-  - write access only under `src/local_agent/tools/plugins/`
-  - intended for server-local plugin additions without editing the registry
-- `web_search` (`src/local_agent/tools/web_search.py`)
-  - uses SerpApi for external search (`SERPAPI_API_KEY`)
+- `repo` (`src/local_agent/tools/repo.py`)
+  - actions: `list`, `read`, `write`, `edit`, `delete`, `mkdir`, `move`, `status`, `accept`, `revert`, `request_restart`
+  - the unitary tool for repository exploration, editing, and self-edit lifecycle management.
 
 Workspace path safety is centralized in `src/local_agent/workspace_paths.py`.
 
@@ -83,11 +75,6 @@ Discord-only environment variables (read in `src/local_agent/discord_bot.py`):
 
 ## CI and Deployment
 
-Current workflow files:
-
-- `.github/workflows/tests.yml`
-  - runs `pytest` across Python 3.10, 3.11, 3.12
-
 Deployment automation for a live host is intentionally not tracked in this public repo.
 Keep infrastructure-specific workflows, host details, SSH material, and secret names in private ops tooling or a separate private repository.
 
@@ -103,5 +90,5 @@ No external database is used.
 ## Current Limits
 
 - No structured logging pipeline (service logs are through system journal when deployed).
-- No dedicated Discord integration tests yet.
-- No retry/backoff strategy for model/web tool requests beyond basic exception handling.
+- No retry/backoff strategy for model requests beyond basic exception handling.
+- Minimal built-in toolset (designed for self-expansion).

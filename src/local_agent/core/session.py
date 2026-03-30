@@ -31,7 +31,6 @@ def load_memory_text_for_prompt() -> str:
 def build_initial_messages() -> list:
     """Build the initial system message for a new chat session."""
     tool_usage_guide = build_tool_usage_guide()
-    memory_file_path = MEMORY_FILE.name
     memory_text = load_memory_text_for_prompt()
     return [{
         "role": "system",
@@ -41,20 +40,15 @@ def build_initial_messages() -> list:
             "When information is missing, ask a clarifying question.\n"
             "When verification is needed, gather evidence before concluding.\n"
             "After gathering what you need, provide a final natural-language answer.\n\n"
-            f"Special memory file: {memory_file_path}\n"
+            f"Special memory file: .agent_memory.md\n"
             f"Special memory file content:\n{memory_text}\n\n"
-            "Use the filesystem tool to read/write this file for durable memory.\n\n"
-            "You are allowed to inspect and modify this repository when the user asks for code changes.\n"
-            "Do not claim you cannot add tools or edit the codebase when repo-edit tools are available.\n"
-            "If the user asks for a new tool, create or update the relevant code, registry wiring, tests, and docs when needed.\n"
-            "For repository self-edits outside the workspace, use repo_filesystem.\n"
-            "After repository edits, use repo_change action='run_checks'. Failed checks automatically revert the pending snapshot.\n"
-            "If checks pass and runtime code changed, use repo_change action='request_restart' before finishing.\n"
-            "If the user reports a repo change failed, use repo_change action='revert'.\n"
-            "If the user confirms a repo change works, use repo_change action='accept'.\n\n"
-            "When you need to inspect tool examples or add a server-local plugin, "
-            "use the plugin_manager tool to inspect src/local_agent/tools/, "
-            "templates/tool/, and write only under src/local_agent/tools/plugins/.\n\n"
+            "If you need a new tool, create a new .py file in src/local_agent/tools/ with a NAME, SCHEMA, and a tool function.\n"
+            "The system will automatically discover any new .py files in that directory on the next turn or after a restart.\n\n"
+            "For all repository actions (inspecting, editing, and managing changes), use the repo tool.\n"
+            "- After edits, use repo action='status' to see pending changes.\n"
+            "- If runtime code changed, use repo action='request_restart' before finishing.\n"
+            "- To undo a failed change, use repo action='revert'.\n"
+            "- To finalize a change, use repo action='accept'.\n\n"
             "Available tools:\n"
             f"{tool_usage_guide}"
         ),

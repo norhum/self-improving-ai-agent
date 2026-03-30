@@ -52,8 +52,6 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 MAX_TOOL_ROUNDS = 12
 
-# Keep workspace fixed to the repository's dedicated workspace directory.
-WORKSPACE = (PROJECT_ROOT / "workspace").resolve()
-MEMORY_FILE = WORKSPACE / "memory.md"
-SELF_EDIT_STATE_FILE = WORKSPACE / "self_edit_state.json"
+MEMORY_FILE = PROJECT_ROOT / ".agent_memory.md"
+SELF_EDIT_STATE_FILE = PROJECT_ROOT / ".agent_state.json"
 SERPAPI_API_KEY = os.getenv("SERPAPI_API_KEY")

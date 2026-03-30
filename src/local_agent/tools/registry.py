@@ -5,15 +5,7 @@ from types import ModuleType
 
 
 TOOLS_PACKAGE = __package__ or "local_agent.tools"
-PLUGIN_PACKAGE = f"{TOOLS_PACKAGE}.plugins"
-PLUGIN_SKIP_NAMES = {"__init__"}
-BUILTIN_MODULE_NAMES = (
-    "filesystem",
-    "plugin_manager",
-    "repo_change",
-    "repo_filesystem",
-    "web_search",
-)
+TOOLS_SKIP_NAMES = {"__init__", "registry"}
 
 
 def _iter_module_names(package_name: str, *, skip_names: set[str] | None = None) -> list[str]:
@@ -79,40 +71,29 @@ def _load_tool_definition(module: ModuleType) -> tuple[str, dict, callable]:
 def load_tool_registry(
     *,
     package_name: str = TOOLS_PACKAGE,
-    plugin_package: str = PLUGIN_PACKAGE,
-    built_in_names: tuple[str, ...] = BUILTIN_MODULE_NAMES,
 ) -> tuple[list[dict], dict[str, callable]]:
-    """Load fixed built-in tools plus auto-discovered plugin packages."""
-    built_in_module_names = [f"{package_name}.{name}" for name in built_in_names]
+    """Auto-discover all tool modules in the tools directory."""
     try:
-        plugin_module_names = [
-            f"{plugin_package}.{name}"
-            for name in _iter_module_names(plugin_package, skip_names=PLUGIN_SKIP_NAMES)
+        module_names = [
+            f"{package_name}.{name}"
+            for name in _iter_module_names(package_name, skip_names=TOOLS_SKIP_NAMES)
         ]
     except ModuleNotFoundError:
-        plugin_module_names = []
+        module_names = []
 
     tools = []
     tool_impl = {}
-    for full_name in built_in_module_names:
-        module = _import_tool_module(full_name)
-        tool_name, schema, tool_fn = _load_tool_definition(module)
-        if tool_name in tool_impl:
-            raise RuntimeError(f"Duplicate tool name '{tool_name}' discovered in {full_name}")
-        tools.append(schema)
-        tool_impl[tool_name] = tool_fn
-
-    for full_name in plugin_module_names:
+    for full_name in module_names:
         try:
             module = _import_tool_module(full_name)
             tool_name, schema, tool_fn = _load_tool_definition(module)
             if tool_name in tool_impl:
-                raise RuntimeError(f"duplicate tool name '{tool_name}'")
+                raise RuntimeError(f"Duplicate tool name '{tool_name}' discovered in {full_name}")
+            tools.append(schema)
+            tool_impl[tool_name] = tool_fn
         except Exception as exc:
             _log_plugin_load_warning(full_name, exc)
             continue
-        tools.append(schema)
-        tool_impl[tool_name] = tool_fn
 
     return tools, tool_impl
 

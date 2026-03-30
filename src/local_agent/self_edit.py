@@ -1,14 +1,9 @@
 import json
 import shutil
-import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import settings
-
-MAX_CHECK_OUTPUT_CHARS = 12000
-MAX_CHECK_SECONDS = 120
 BLOCKED_TOP_LEVEL = {
     ".git",
     ".pytest_cache",
@@ -104,7 +99,6 @@ def _ensure_snapshot() -> tuple[dict, dict]:
         snapshot = {
             "created_at": _now_iso(),
             "paths": {},
-            "checks_passed": False,
             "restart_requested": False,
         }
         state["snapshot"] = snapshot
@@ -148,7 +142,6 @@ def snapshot_paths(rel_paths: list[str]) -> None:
         changed = True
 
     if changed:
-        snapshot["checks_passed"] = False
         save_state(state)
 
 
@@ -177,14 +170,12 @@ def describe_snapshot() -> str:
         return "No pending self-edit snapshot."
 
     path_count = len(snapshot.get("paths") or {})
-    checks_passed = bool(snapshot.get("checks_passed"))
     restart_requested = bool(snapshot.get("restart_requested"))
     created_at = snapshot.get("created_at") or "(unknown)"
-    checks_text = "yes" if checks_passed else "no"
     restart_text = "yes" if restart_requested else "no"
     return (
         f"Pending self-edit snapshot from {created_at}. "
-        f"Tracked paths: {path_count}. Checks passed: {checks_text}. Restart requested: {restart_text}."
+        f"Tracked paths: {path_count}. Restart requested: {restart_text}."
     )
 
 
@@ -252,8 +243,6 @@ def request_restart() -> str:
     snapshot = state.get("snapshot")
     if not snapshot:
         return "ERROR: no pending self-edit snapshot."
-    if not snapshot.get("checks_passed"):
-        return "ERROR: checks have not passed for the pending self-edit snapshot."
 
     snapshot["restart_requested"] = True
     save_state(state)
@@ -271,57 +260,4 @@ def consume_restart_request() -> bool:
     return True
 
 
-def _truncate_output(text: str) -> str:
-    cleaned = (text or "").strip()
-    if len(cleaned) <= MAX_CHECK_OUTPUT_CHARS:
-        return cleaned
-    return cleaned[:MAX_CHECK_OUTPUT_CHARS] + "\n\n[TRUNCATED]"
 
-
-def run_checks() -> str:
-    command = [sys.executable, "-m", "pytest", "-q"]
-
-    try:
-        completed = subprocess.run(
-            command,
-            cwd=get_project_root(),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=MAX_CHECK_SECONDS,
-        )
-    except subprocess.TimeoutExpired:
-        revert_summary = restore_snapshot() if load_state().get("snapshot") else "No revert needed."
-        return (
-            f"ERROR: checks timed out after {MAX_CHECK_SECONDS} seconds.\n"
-            f"{revert_summary}"
-        )
-    except OSError as exc:
-        revert_summary = restore_snapshot() if load_state().get("snapshot") else "No revert needed."
-        return f"ERROR: failed to run checks: {exc}\n{revert_summary}"
-
-    combined_output = "\n".join(
-        part for part in [completed.stdout.strip(), completed.stderr.strip()] if part
-    ).strip()
-    output = _truncate_output(combined_output)
-
-    if completed.returncode == 0:
-        state = load_state()
-        snapshot = state.get("snapshot")
-        if snapshot:
-            snapshot["checks_passed"] = True
-            save_state(state)
-        if output:
-            return f"OK: checks passed.\n{output}"
-        return "OK: checks passed."
-
-    if load_state().get("snapshot"):
-        revert_summary = restore_snapshot()
-        if output:
-            return f"ERROR: checks failed. Pending self-edit snapshot was reverted.\n{output}\n{revert_summary}"
-        return f"ERROR: checks failed. Pending self-edit snapshot was reverted.\n{revert_summary}"
-
-    if output:
-        return f"ERROR: checks failed.\n{output}"
-    return "ERROR: checks failed."

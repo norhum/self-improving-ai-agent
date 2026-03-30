@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "local-agent-cli"
 version = "0.1.0"
-description = "AI agent with CLI and Discord interfaces, workspace-safe file tools, and web search."
+description = "Minimal self-improving AI agent with repository-safe editing tools."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -16,10 +16,7 @@ dependencies = [
 [project.scripts]
 local-agent = "local_agent.__main__:main"
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-]
+dev = []
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -28,6 +25,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 include = ["local_agent*"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
+

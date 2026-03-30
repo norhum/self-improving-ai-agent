@@ -1,21 +1,16 @@
 # Local Agent
 
-AI agent with CLI and Discord interfaces, focused on workspace-bounded file manipulation and web search.
+AI agent with CLI and Discord interfaces, focused on minimal self-improvement through repository-safe editing tools.
 
 For agents and automation: start with `AGENTS.md`.
 
 ## What It Does
 
 - Runs a chat loop with tool calling.
-- Safely operates on files inside the configured workspace.
-- Uses web search for time-sensitive or external information.
-- Uses `memory.md` in the workspace as durable memory through the `filesystem` tool.
+- Safely operates on files inside the repository.
+- Uses `.agent_memory.md` in the repository root as durable memory through the `repo` tool.
 
-## Available Tools
-
-- `filesystem`: one action-based tool for workspace file/folder operations (`list`, `read`, `write`, `edit`, `delete`, `mkdir`, `move`).
-- `plugin_manager`: inspect built-in tools and templates, then scaffold or edit server-local plugins under `src/local_agent/tools/plugins/`.
-- `web_search`: query the web through SerpApi.
+- `repo`: the unified tool for repository exploration, editing, and self-edit lifecycle management.
 
 ## Design Note
 
@@ -59,11 +54,7 @@ $env:AGENT_PROVIDER = "ollama"
 $env:OLLAMA_MODEL = "gpt-oss:20b"
 ```
 
-Optional (for `web_search` tool):
 
-```powershell
-$env:SERPAPI_API_KEY = "your_serpapi_key"
-```
 
 4. Run the CLI:
 
@@ -97,29 +88,16 @@ It is auto-loaded on startup. Start from:
 cp .env.bot.example .env.bot
 ```
 
-## Project Layout
-
 - `src/local_agent/core/session.py`: shared chat/tool orchestration loop.
-- `src/local_agent/providers/`: provider integrations (`openrouter`, `ollama`) and provider factory.
-- `src/local_agent/transports/cli.py`: CLI transport.
-- `src/local_agent/discord_bot.py`: Discord transport (`/ask`, `/reset`, plain message by default, `!reset`).
-- `src/local_agent/workspace_paths.py`: workspace path safety helper (`safe_resolve`).
-- `src/local_agent/tools/filesystem.py`: consolidated workspace filesystem tool.
-- `src/local_agent/tools/plugin_manager.py`: restricted plugin authoring tool for server-local additions.
-- `src/local_agent/tools/plugins/`: auto-discovered plugin packages.
-- `src/local_agent/tools/web_search.py`: web search integration.
-- `src/local_agent/tools/registry.py`: fixed built-in loader, plugin auto-discovery, and tool dispatch map.
-- `tests/`: automated tests.
-- `.github/workflows/tests.yml`: CI test workflow.
+- `src/local_agent/tools/repo.py`: unitary repository management tool.
+- `src/local_agent/tools/registry.py`: unitary tool loader with auto-discovery in `src/local_agent/tools/`.
+- `.agent_memory.md`: root-level durable memory file.
+- `.agent_state.json`: root-level self-edit snapshot state.
 
 Repo navigation:
 - Start with `AGENTS.md`. It contains repo navigation and add-a-tool instructions.
 
-## Test
 
-```powershell
-pytest
-```
 
 ## Troubleshooting
 
@@ -133,8 +111,7 @@ pytest
   - Set `$env:OPENROUTER_API_KEY` (or switch provider to Ollama).
 - `Unsupported provider ...`:
   - `AGENT_PROVIDER` must be `openrouter` or `ollama`.
-- `ERROR: SERPAPI_API_KEY is not set`:
-  - Only needed when the model calls `web_search`.
+
 
 ## Docs
 

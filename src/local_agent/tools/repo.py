@@ -2,7 +2,11 @@ import errno
 import shutil
 
 from ..self_edit import (
+    accept_snapshot,
+    describe_snapshot,
     get_project_root,
+    request_restart,
+    restore_snapshot,
     safe_resolve_repo_path,
     snapshot_for_delete_or_edit,
     snapshot_for_move,
@@ -10,14 +14,15 @@ from ..self_edit import (
     to_repo_relative,
 )
 
-NAME = "repo_filesystem"
+NAME = "repo"
 SCHEMA = {
     "type": "function",
     "function": {
         "name": NAME,
         "description": (
-            "Inspect and edit repository files outside the workspace. "
-            "Mutating actions automatically snapshot original files so repo_change can revert them."
+            "The unified tool for repository exploration, editing, and self-edit lifecycle management. "
+            "Use status to see pending changes. Use accept or revert after edits. "
+            "Use request_restart if runtime code changed."
         ),
         "parameters": {
             "type": "object",
@@ -26,7 +31,10 @@ SCHEMA = {
                 "action": {
                     "type": "string",
                     "description": "Operation to run.",
-                    "enum": ["list", "read", "write", "edit", "delete", "mkdir", "move"],
+                    "enum": [
+                        "list", "read", "write", "edit", "delete", "mkdir", "move",
+                        "status", "accept", "revert", "request_restart"
+                    ],
                 },
                 "path": {
                     "type": "string",
@@ -76,7 +84,10 @@ SCHEMA = {
 
 MAX_READ_CHARS = 20000
 MAX_LIST_ITEMS = 200
-VALID_ACTIONS = {"list", "read", "write", "edit", "delete", "mkdir", "move"}
+VALID_ACTIONS = {
+    "list", "read", "write", "edit", "delete", "mkdir", "move",
+    "status", "accept", "revert", "request_restart"
+}
 WRITE_MODES = {"create", "overwrite", "append"}
 
 
@@ -320,7 +331,7 @@ def _move(path: str, to_path: str, create_dirs: bool) -> str:
     return f"OK: moved {to_repo_relative(source)} -> {to_repo_relative(dest)}"
 
 
-def repo_filesystem(
+def repo(
     action: str,
     path: str = "",
     to_path: str = "",
@@ -339,8 +350,18 @@ def repo_filesystem(
         allowed = ", ".join(sorted(VALID_ACTIONS))
         return f"ERROR: invalid action. Use one of: {allowed}."
 
+    if normalized_action == "status":
+        return describe_snapshot()
+    if normalized_action == "accept":
+        return accept_snapshot()
+    if normalized_action == "revert":
+        return restore_snapshot()
+    if normalized_action == "request_restart":
+        return request_restart()
+
     if normalized_action == "list":
         return _list(path)
+
     if not path:
         return f"ERROR: path is required for action='{normalized_action}'."
 
