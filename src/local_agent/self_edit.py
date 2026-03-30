@@ -14,6 +14,7 @@ BLOCKED_TOP_LEVEL = {
     "workspace",
 }
 BLOCKED_EXACT_PATHS = {".env.bot"}
+SKIP_SNAPSHOT_PATHS = {".agent_memory.md"}
 
 
 def get_project_root() -> Path:
@@ -74,7 +75,10 @@ def load_state() -> dict:
 def save_state(state: dict) -> None:
     state_file = get_state_file()
     state_file.parent.mkdir(parents=True, exist_ok=True)
-    state_file.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    out = json.dumps(state, indent=2, sort_keys=True)
+    if len(out) > 5 * 1024 * 1024:  # 5MB safety limit
+        print(f"WARNING: self-edit state file is getting large ({len(out)} bytes). Consider using 'accept' to clear snapshots.")
+    state_file.write_text(out, encoding="utf-8")
 
 
 def _now_iso() -> str:
@@ -135,7 +139,7 @@ def snapshot_paths(rel_paths: list[str]) -> None:
     changed = False
 
     for rel_path in rel_paths:
-        if rel_path in snapshot["paths"]:
+        if rel_path in snapshot["paths"] or rel_path in SKIP_SNAPSHOT_PATHS:
             continue
         full = safe_resolve_repo_path(rel_path)
         snapshot["paths"][rel_path] = _capture_existing_path(full)

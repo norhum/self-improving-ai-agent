@@ -3,7 +3,7 @@ import json
 from ..settings import MAX_TOOL_ROUNDS, MEMORY_FILE
 from ..tools.registry import build_tool_usage_guide, get_tool_impl
 
-MAX_PROMPT_MEMORY_CHARS = 20000
+MAX_PROMPT_MEMORY_CHARS = 10000
 MAX_HISTORY_MESSAGES = 1000
 
 
@@ -24,7 +24,7 @@ def load_memory_text_for_prompt() -> str:
     if not text:
         return "(empty)"
     if len(text) > MAX_PROMPT_MEMORY_CHARS:
-        return text[:MAX_PROMPT_MEMORY_CHARS] + "\n\n[TRUNCATED]"
+        return "[TRUNCATED - see .agent_memory.md for full history]\n" + text[-MAX_PROMPT_MEMORY_CHARS:]
     return text
 
 
@@ -41,14 +41,15 @@ def build_initial_messages() -> list:
             "When verification is needed, gather evidence before concluding.\n"
             "After gathering what you need, provide a final natural-language answer.\n\n"
             f"Special memory file: .agent_memory.md\n"
-            f"Special memory file content:\n{memory_text}\n\n"
+            f"Special memory file content (latest 10,000 chars):\n{memory_text}\n\n"
+            "If the memory content above is truncated, you can use the repo tool to read the full file for more history.\n\n"
             "If you need a new tool, create a new .py file in src/local_agent/tools/ with a NAME, SCHEMA, and a tool function.\n"
             "The system will automatically discover any new .py files in that directory on the next turn or after a restart.\n\n"
             "For all repository actions (inspecting, editing, and managing changes), use the repo tool.\n"
             "- After edits, use repo action='status' to see pending changes.\n"
             "- If runtime code changed, use repo action='request_restart' before finishing.\n"
             "- To undo a failed change, use repo action='revert'.\n"
-            "- To finalize a change, use repo action='accept'.\n\n"
+            "- To finalize a change and clear the safety snapshot, use repo action='accept'. Do this frequently once you verify your changes work.\n\n"
             "Available tools:\n"
             f"{tool_usage_guide}"
         ),
