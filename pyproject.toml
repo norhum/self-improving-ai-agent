@@ -16,6 +16,7 @@ dependencies = [
 [project.scripts]
 local-agent = "local_agent.__main__:main"
 
+[project.optional-dependencies]
 dev = []
 
 [tool.setuptools]
