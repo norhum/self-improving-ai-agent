@@ -110,17 +110,13 @@ def trim_message_history(messages: list, max_messages: int = MAX_HISTORY_MESSAGE
     if max_messages <= 0 or len(messages) <= max_messages:
         return
 
-    first_is_system = bool(messages) and messages[0].get("role") == "system"
-    if not first_is_system:
-        del messages[:-max_messages]
-        return
-
-    tail_budget = max_messages - 1
-    if tail_budget <= 0:
-        del messages[1:]
-        return
-
-    del messages[1 : len(messages) - tail_budget]
+    prefix = 1 if messages[0].get("role") == "system" else 0
+    start = len(messages) - (max_messages - prefix)
+    # A tool result must follow the assistant call that requested it.
+    # If the cut splits a group of parallel calls, drop its remaining results.
+    while start < len(messages) and messages[start].get("role") == "tool":
+        start += 1
+    del messages[prefix:start]
 
 
 def execute_tool_calls(messages: list, tool_calls_obj, tool_impl=None) -> None:
